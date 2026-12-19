@@ -1,12 +1,11 @@
 services:
   - type: web
     name: dengue-admissions-forecaster
-    env: docker
+    env: python
     plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 60 wsgi:app
     envVars:
       - key: APP_ENV
         value: PROD
-      - key: PORT
-        value: 8000
-    dockerfilePath: ./Dockerfile
     healthCheckPath: /

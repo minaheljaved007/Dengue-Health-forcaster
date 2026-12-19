@@ -12,8 +12,8 @@
 
   <header class="border-b border-hairline px-5 py-3 flex items-center justify-between">
     <div>
-      <h1 class="text-sm font-semibold tracking-tight">Dengue Admissions Forecaster</h1>
-      <p class="text-xs text-dim">District-level, {{ input_window }}d history &rarr; {{ output_horizon }}d forecast</p>
+      <h1 class="text-sm font-semibold tracking-tight">Dengue Admissions Forecaster <span class="text-dim font-normal">/ ডেঙ্গু ভর্তি পূর্বাভাস</span></h1>
+      <p class="text-xs text-dim">{{ input_window }}d history &rarr; {{ output_horizon }}d forecast, by district / জেলা অনুযায়ী</p>
     </div>
     <div class="flex items-center gap-2 text-xs font-mono">
       <span class="badge {{ 'badge-ok' if load_status.state == 'OK' else 'badge-err' }}">{{ load_status.state }}</span>
@@ -21,68 +21,43 @@
     </div>
   </header>
 
-  <main class="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-0">
+  <div class="border-b border-hairline px-5 py-2 flex flex-wrap items-center gap-4 text-xs font-mono">
+    <div>
+      <div id="updated-time" class="text-sm">--:--</div>
+      <div class="text-dim">updated / হালনাগাদ</div>
+    </div>
+    <div class="flex items-center gap-1 ml-2" id="filter-tabs">
+      <button data-filter="all" class="tab tab-active">All / সব</button>
+      <button data-filter="critical" class="tab">Critical / সংকটপূর্ণ</button>
+    </div>
+    <div class="flex items-center gap-3 ml-auto">
+      <span class="chip chip-normal"><b id="count-normal">0</b> normal</span>
+      <span class="chip chip-watch"><b id="count-watch">0</b> watch</span>
+      <span class="chip chip-critical"><b id="count-critical">0</b> critical</span>
+    </div>
+  </div>
 
-    <!-- Control rail -->
-    <aside class="border-r border-hairline p-4 flex flex-col gap-4">
-      <div>
-        <label class="field-label" for="district">District</label>
-        <select id="district" class="field-input">
-          {% for d in districts %}
-          <option value="{{ d }}">{{ d }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label class="field-label" for="as-of-date">As-of date</label>
-        <input id="as-of-date" type="date" class="field-input">
-      </div>
-      <button id="run-btn" class="btn-gold">Run Forecast</button>
+  <main class="grid grid-cols-1 lg:grid-cols-[280px_1fr_320px] gap-0">
 
-      <details class="mt-2 border border-hairline">
-        <summary class="cursor-pointer px-2 py-1.5 text-xs font-mono text-dim select-none">model info</summary>
-        <div class="px-2 py-2 text-xs font-mono text-dim border-t border-hairline leading-relaxed">
-          cell / size: <span id="info-arch">-</span><br>
-          window &rarr; horizon: {{ input_window }}d &rarr; {{ output_horizon }}d<br>
-          loss: Huber (log1p counts)<br>
-          scope: admissions only, not infection estimate
-        </div>
-      </details>
+    <aside class="border-r border-hairline p-3 flex flex-col gap-3">
+      <input id="search" type="text" placeholder="Search district / জেলা খুঁজুন" class="field-input">
+      <div class="flex gap-2 text-xs font-mono text-dim">
+        <button data-sort="name" class="sort-btn sort-active">by name</button>
+        <button data-sort="risk" class="sort-btn">by risk</button>
+      </div>
+      <div id="district-list" class="flex flex-col divide-y divide-hairline overflow-y-auto" style="max-height: 70vh;"></div>
     </aside>
 
-    <!-- Main workspace -->
-    <section class="p-4 flex flex-col gap-4">
-
-      <div id="rise-alert" class="hidden border border-gold px-3 py-2 text-xs font-mono">
-        <span class="text-gold">RISE</span> forecast trends above the trailing 7-day average for this district.
-      </div>
-
-      <div class="border border-hairline p-3">
+    <section class="p-4 flex flex-col gap-3">
+      <div class="border border-hairline p-3 flex-1">
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-mono text-dim">forecast chart</h2>
-          <span class="text-xs font-mono text-dim">observed (sage) / forecast (gold markers)</span>
+          <h2 class="text-xs font-mono text-dim">district risk map / ঝুঁকি মানচিত্র</h2>
+          <span class="text-xs font-mono text-dim">size = forecast volume, color = risk tier</span>
         </div>
-        <div id="chart-loading" class="skeleton h-64"></div>
-        <canvas id="forecast-chart" class="hidden" height="100"></canvas>
+        <div id="map-loading" class="skeleton h-80"></div>
+        <div id="map-grid" class="hidden flex flex-wrap items-center justify-center gap-4 p-6" style="min-height: 320px;"></div>
       </div>
 
-      <div class="border border-hairline p-3">
-        <h2 class="text-xs font-mono text-dim mb-2">data table</h2>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs font-mono" id="data-table">
-            <thead>
-              <tr class="text-dim border-b border-hairline">
-                <th class="text-left py-1 pr-4">date</th>
-                <th class="text-left py-1 pr-4">type</th>
-                <th class="text-right py-1">admissions</th>
-              </tr>
-            </thead>
-            <tbody id="data-table-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Telemetry bar -->
       <div class="border border-hairline px-3 py-2 flex flex-wrap gap-x-6 gap-y-1 text-xs font-mono text-dim">
         <span>model <span id="tel-version" class="text-ink">-</span></span>
         <span>env <span id="tel-env" class="text-ink">-</span></span>
@@ -91,22 +66,65 @@
         <span>status <span id="tel-status" class="text-ink">-</span></span>
       </div>
 
-      <!-- Collapsible log console -->
       <details class="border border-hairline">
-        <summary class="cursor-pointer px-3 py-1.5 text-xs font-mono text-dim select-none">log console</summary>
-        <pre id="log-console" class="px-3 py-2 text-xs font-mono text-dim border-t border-hairline h-32 overflow-y-auto"></pre>
+        <summary class="cursor-pointer px-3 py-1.5 text-xs font-mono text-dim select-none">log console / লগ</summary>
+        <pre id="log-console" class="px-3 py-2 text-xs font-mono text-dim border-t border-hairline h-28 overflow-y-auto"></pre>
       </details>
-
     </section>
+
+    <aside id="detail-panel" class="border-l border-hairline p-4 flex flex-col gap-3 hidden">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-xs text-dim font-mono"># <span id="detail-id">-</span></div>
+          <h3 id="detail-name" class="text-sm font-semibold">-</h3>
+        </div>
+        <button id="detail-close" class="text-dim hover:text-ink text-lg leading-none">&times;</button>
+      </div>
+
+      <div id="rise-alert" class="hidden border border-gold px-3 py-2 text-xs font-mono">
+        <span class="text-gold">RISE</span> forecast trending above the trailing week / সতর্কতা: ঊর্ধ্বমুখী প্রবণতা
+      </div>
+
+      <div class="text-xs font-mono">
+        <span class="text-dim">forecast / trailing avg</span>
+        <span id="detail-ratio" class="text-lg">-</span>
+      </div>
+
+      <canvas id="forecast-chart" height="140"></canvas>
+
+      <div>
+        <div class="text-xs font-mono text-dim mb-1">forecast days / পূর্বাভাস দিন</div>
+        <div id="forecast-cells" class="flex flex-wrap gap-1"></div>
+      </div>
+
+      <div>
+        <div class="text-xs font-mono text-dim mb-1">data table / তথ্য সারণি</div>
+        <table class="w-full text-xs font-mono">
+          <tbody id="data-table-body"></tbody>
+        </table>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-mono text-dim">notes / মন্তব্য</span>
+          <button id="notes-save" class="text-xs font-mono text-dim border border-hairline px-2 py-0.5">Save</button>
+        </div>
+        <textarea id="notes" class="field-input text-xs" rows="3" placeholder="session notes only, not persisted server-side"></textarea>
+      </div>
+    </aside>
+
   </main>
 
   <footer class="border-t border-hairline px-5 py-3 text-xs font-mono text-dim flex flex-wrap gap-x-6 gap-y-1">
     <span>model v{{ app_version }}</span>
     <span class="badge badge-env">{{ env_badge }}</span>
-    <span>admissions only; not total-infection estimate; not clinical decision support</span>
+    <span>admissions only, not total-infection estimate, not clinical decision support / শুধুমাত্র হাসপাতালে ভর্তির সংখ্যা</span>
     <span>data: Hossen &amp; Hossain (2026), Zenodo doi:10.5281/zenodo.24107126, CC BY 4.0</span>
   </footer>
 
+  <script>
+    window.__DISTRICTS__ = {{ districts | tojson }};
+  </script>
   <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
 </body>
 </html>

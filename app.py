@@ -7,9 +7,10 @@ feature list from models/ and admissions/weather history from
 data/processed/daily.csv at startup; serves forecasts from those.
 
 Routes:
-    GET  /                  -> the UI shell (control rail + chart + table)
-    GET  /api/districts     -> list of districts for the dropdown
-    GET  /api/forecast      -> {observed, forecast, rise_flag, telemetry}
+    GET  /                  -> the dashboard shell (risk map + list + detail panel)
+    GET  /api/districts     -> list of districts
+    GET  /api/overview       -> per-district summary + risk tier, for the map/list
+    GET  /api/forecast      -> one district's {observed, forecast, rise_flag, telemetry}
 """
 import json
 import os
@@ -25,6 +26,8 @@ from common import SeqForecaster, engineer_features, INPUT_WINDOW, OUTPUT_HORIZO
 APP_VERSION = "1.0.0"
 ENV_BADGE = os.environ.get("APP_ENV", "STAGING").upper()  # set APP_ENV=PROD on the deploy platform
 MODELS_DIR = "models"
+RISE_THRESHOLD = 1.10   # >10% above trailing 7-day mean -> "critical" tier
+WATCH_THRESHOLD = 1.0   # at/above trailing mean but under RISE_THRESHOLD -> "watch" tier
 
 app = Flask(__name__)
 
@@ -57,6 +60,78 @@ except Exception as e:  # noqa: BLE001 — surface any load failure in the UI's 
     DISTRICTS = []
 
 
+def run_forecast(district: str, as_of: str | None):
+    """Shared by /api/forecast (one district, full detail) and /api/overview
+    (every district, summarized). Returns (result_dict, error_dict_or_None)."""
+    t0 = time.perf_counter()
+
+    if district not in DISTRICTS:
+        return None, {"status": "ERR", "detail": f"unknown district '{district}'"}
+
+    sub = DAILY[DAILY["district"] == district].sort_values("date")
+    if as_of:
+        sub = sub[sub["date"] <= pd.Timestamp(as_of)]
+
+    if len(sub) < INPUT_WINDOW:
+        return None, {
+            "status": "WARN",
+            "detail": f"only {len(sub)} days of history available before this date; need {INPUT_WINDOW}.",
+        }
+
+    window = sub.tail(INPUT_WINDOW)
+    x = window[FEATURE_COLS].values.astype(np.float32)[None, ...]
+    x_scaled = (x - SCALER_MEAN) / SCALER_STD
+
+    with torch.no_grad():
+        pred_log = MODEL(torch.from_numpy(x_scaled).float()).numpy()[0]
+    forecast_counts = np.maximum(0, np.expm1(pred_log))
+
+    last_date = window["date"].max()
+    forecast_dates = [(last_date + pd.Timedelta(days=i)).strftime("%Y-%m-%d")
+                       for i in range(1, OUTPUT_HORIZON + 1)]
+
+    last_7_observed = window["admissions"].tail(7).to_numpy()
+    trailing_mean = float(last_7_observed.mean()) if len(last_7_observed) else 0.0
+    forecast_mean = float(forecast_counts.mean())
+    ratio = (forecast_mean / trailing_mean) if trailing_mean > 0 else (1.0 if forecast_mean == 0 else 2.0)
+
+    if ratio >= RISE_THRESHOLD:
+        tier = "critical"
+    elif ratio >= WATCH_THRESHOLD:
+        tier = "watch"
+    else:
+        tier = "normal"
+
+    inference_ms = round((time.perf_counter() - t0) * 1000, 1)
+
+    result = {
+        "status": "OK",
+        "district": district,
+        "observed": [
+            {"date": d.strftime("%Y-%m-%d"), "admissions": float(a)}
+            for d, a in zip(window["date"], window["admissions"])
+        ],
+        "forecast": [
+            {"date": d, "admissions": round(float(c), 1)}
+            for d, c in zip(forecast_dates, forecast_counts)
+        ],
+        "rise_flag": tier == "critical",
+        "tier": tier,
+        "trailing_mean": round(trailing_mean, 1),
+        "forecast_mean": round(forecast_mean, 1),
+        "last_date": last_date.strftime("%Y-%m-%d"),
+        "telemetry": {
+            "model_version": APP_VERSION,
+            "env": ENV_BADGE,
+            "inference_ms": inference_ms,
+            "input_window": INPUT_WINDOW,
+            "output_horizon": OUTPUT_HORIZON,
+            "status": _load_status["state"],
+        },
+    }
+    return result, None
+
+
 @app.route("/")
 def index():
     return render_template(
@@ -77,67 +152,43 @@ def api_districts():
 
 @app.route("/api/forecast")
 def api_forecast():
-    t0 = time.perf_counter()
+    if MODEL is None:
+        return jsonify({"status": "ERR", "detail": f"model not loaded: {_load_status['detail']}"}), 500
+    district = request.args.get("district")
+    as_of = request.args.get("date")
+    result, err = run_forecast(district, as_of)
+    if err:
+        return jsonify(err), (400 if err["status"] in ("ERR", "WARN") else 200)
+    return jsonify(result)
 
+
+@app.route("/api/overview")
+def api_overview():
+    """One call for the whole dashboard: every district's current tier +
+    forecast/trailing means, for the map dots and the sortable list."""
     if MODEL is None:
         return jsonify({"status": "ERR", "detail": f"model not loaded: {_load_status['detail']}"}), 500
 
-    district = request.args.get("district")
-    as_of = request.args.get("date")  # the last OBSERVED day; forecast starts the day after
+    as_of = request.args.get("date")
+    rows = []
+    counts = {"critical": 0, "watch": 0, "normal": 0, "no_data": 0}
 
-    if district not in DISTRICTS:
-        return jsonify({"status": "ERR", "detail": f"unknown district '{district}'"}), 400
+    for i, district in enumerate(DISTRICTS):
+        result, err = run_forecast(district, as_of)
+        if err:
+            counts["no_data"] += 1
+            rows.append({
+                "id": f"{i+1:04d}", "district": district, "tier": "no_data",
+                "forecast_mean": None, "trailing_mean": None, "detail": err["detail"],
+            })
+            continue
+        counts[result["tier"]] += 1
+        rows.append({
+            "id": f"{i+1:04d}", "district": district, "tier": result["tier"],
+            "forecast_mean": result["forecast_mean"], "trailing_mean": result["trailing_mean"],
+        })
 
-    sub = DAILY[DAILY["district"] == district].sort_values("date")
-    if as_of:
-        sub = sub[sub["date"] <= pd.Timestamp(as_of)]
-
-    if len(sub) < INPUT_WINDOW:
-        return jsonify({
-            "status": "WARN",
-            "detail": f"only {len(sub)} days of history available before this date; "
-                      f"need {INPUT_WINDOW}.",
-        }), 400
-
-    window = sub.tail(INPUT_WINDOW)
-    x = window[FEATURE_COLS].values.astype(np.float32)[None, ...]
-    x_scaled = (x - SCALER_MEAN) / SCALER_STD
-
-    with torch.no_grad():
-        pred_log = MODEL(torch.from_numpy(x_scaled).float()).numpy()[0]
-    forecast_counts = np.maximum(0, np.expm1(pred_log))
-
-    last_date = window["date"].max()
-    forecast_dates = [(last_date + pd.Timedelta(days=i)).strftime("%Y-%m-%d")
-                       for i in range(1, OUTPUT_HORIZON + 1)]
-
-    # FR-13: flag a forecast rise vs. the last 7 observed days
-    last_7_observed = window["admissions"].tail(7).to_numpy()
-    rise_flag = bool(forecast_counts.mean() > last_7_observed.mean() * 1.10)  # >10% rise vs. trailing week
-
-    inference_ms = round((time.perf_counter() - t0) * 1000, 1)
-
-    return jsonify({
-        "status": "OK",
-        "district": district,
-        "observed": [
-            {"date": d.strftime("%Y-%m-%d"), "admissions": float(a)}
-            for d, a in zip(window["date"], window["admissions"])
-        ],
-        "forecast": [
-            {"date": d, "admissions": round(float(c), 1)}
-            for d, c in zip(forecast_dates, forecast_counts)
-        ],
-        "rise_flag": rise_flag,
-        "telemetry": {
-            "model_version": APP_VERSION,
-            "env": ENV_BADGE,
-            "inference_ms": inference_ms,
-            "input_window": INPUT_WINDOW,
-            "output_horizon": OUTPUT_HORIZON,
-            "status": _load_status["state"],
-        },
-    })
+    return jsonify({"status": "OK", "districts": rows, "counts": counts})
 
 
 if __name__ == "__main__":

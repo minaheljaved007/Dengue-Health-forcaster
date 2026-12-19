@@ -38,16 +38,15 @@ python load_from_mlflow.py --district Dhaka   # viva: reload straight from MLflo
 python app.py        # http://127.0.0.1:5000
 ```
 
-## 4. Deploy
+## 4. Deploy (optional — not needed to run or grade locally)
 
-```bash
-docker build -t dengue-forecaster .
-docker run -p 8000:8000 dengue-forecaster
-```
+Push to GitHub and connect the repo on Render. `render.yaml` tells Render to
+run it as a native Python service (`pip install -r requirements.txt`, then
+`gunicorn wsgi:app`) — free tier, no card, sleeps after ~15 min idle.
 
-Push to GitHub and connect the repo on Render (uses `render.yaml` +
-`Dockerfile`) — free tier, sleeps after ~15 min idle. `wsgi.py` also lets the
-same image run on PythonAnywhere's free WSGI app unmodified, as a fallback.
+Fallback: PythonAnywhere. Upload the repo, create a Beginner (free) web app,
+point its WSGI config file at the `app` object in `wsgi.py`, `pip install`
+the same `requirements.txt` in its Bash console.
 
 ## Repository layout
 
@@ -61,7 +60,7 @@ same image run on PythonAnywhere's free WSGI app unmodified, as a fallback.
 | `load_from_mlflow.py` | Viva reload-and-predict script |
 | `app.py` | Flask routes serving forecasts |
 | `templates/index.html`, `static/` | UI per the PRD's design system |
-| `Dockerfile`, `render.yaml`, `wsgi.py` | Deployment |
+| `render.yaml`, `wsgi.py` | Deployment (optional, Render's native Python runtime, no container) |
 
 ## Licence / data
 

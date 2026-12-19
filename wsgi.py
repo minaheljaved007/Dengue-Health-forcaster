@@ -1,7 +1,6 @@
 """
-wsgi.py — the single entrypoint Gunicorn (Render/Dockerfile) and
-PythonAnywhere's WSGI config both point at, so the same image/app
-works unmodified on either host.
+wsgi.py — the single entrypoint Render's Gunicorn start command and
+PythonAnywhere's WSGI config both point at. No Docker/container involved.
 """
 from app import app
 

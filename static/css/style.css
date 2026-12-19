@@ -109,3 +109,78 @@ table { border-collapse: collapse; width: 100%; }
 th, td { padding: 0.3rem 0.5rem; }
 tr.row-forecast td { color: var(--gold); }
 tr.row-observed td { color: var(--sage); }
+
+/* --- Risk-map dashboard additions (same tokens, no new colors except
+       a cyan reserved only for the "watch" tier, matching the reference
+       image's cyan/green/red load scheme) --- */
+:root { --cyan: #6aa9c9; }
+
+.tab {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--dim);
+  border: 1px solid var(--hairline);
+  padding: 0.2rem 0.6rem;
+  background: transparent;
+}
+.tab-active { color: var(--ink); border-color: var(--gold); } /* gold = the active control */
+
+.sort-btn {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--dim);
+  background: transparent;
+  border: none;
+  padding: 0.1rem 0.3rem;
+  cursor: pointer;
+}
+.sort-active { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.chip { font-family: var(--font-mono); font-size: 0.7rem; color: var(--dim); }
+.chip-normal b { color: var(--sage); }
+.chip-watch b { color: var(--cyan); }
+.chip-critical b { color: var(--err); }
+
+.list-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  padding: 0.4rem 0.4rem;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+.list-row:hover { background: var(--panel); }
+.list-row-active { border-left-color: var(--gold); background: var(--panel); }
+.dot-normal span:first-child { color: var(--sage); }
+.dot-watch span:first-child { color: var(--cyan); }
+.dot-critical span:first-child { color: var(--err); }
+.dot-nodata span:first-child { color: var(--dim); }
+
+.map-dot {
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  cursor: pointer;
+  padding: 0;
+}
+.dot-normal.map-dot { background: var(--sage); }
+.dot-watch.map-dot { background: var(--cyan); }
+.dot-critical.map-dot { background: var(--err); }
+.dot-nodata.map-dot { background: var(--dim); opacity: 0.4; }
+.map-dot-active { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.cell {
+  width: 1.8rem;
+  height: 1.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  border: 1px solid var(--hairline);
+}
+.cell-up { color: var(--gold); border-color: var(--gold); }
+.cell-down { color: var(--sage); }
