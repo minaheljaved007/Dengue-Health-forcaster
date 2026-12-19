@@ -1,0 +1,66 @@
+region,division,geonames_name,admin1,admin2,feature_code,population,latitude,longitude,geonames_id,match_quality
+Dhaka,Dhaka,Dhaka,Dhaka Division,Dhaka District,PPLC,10356500,23.7104,90.40744,1185241,admin2+division
+Faridpur,Dhaka,Farīdpur,Dhaka Division,Faridpur District,PPL,112187,23.60612,89.84064,1203344,admin2+division
+Gazipur,Dhaka,Gazipur,Dhaka Division,Gazipur District,PPLA2,2674697,23.99844,90.42234,1200109,admin2+division
+Gopalganj,Dhaka,Gopālganj,Dhaka Division,Gopalganj District,PPL,,23.01018,89.83278,7480616,admin2+division
+Kishoreganj,Dhaka,Kishorganj,Dhaka Division,Kishoregonj District,PPL,90690,24.43944,90.78291,1337249,division_only
+Madaripur,Dhaka,Madaripur,Dhaka Division,Madaripur District,PPL,84789,23.17097,90.20935,1337245,admin2+division
+Manikganj,Dhaka,Mānikganj,Dhaka Division,Manikganj,PPL,71698,23.85768,90.00957,1348441,admin2+division
+Munshiganj,Dhaka,Munshiganj,Dhaka Division,Munshiganj District,PPL,,23.5517,90.53459,1336141,admin2+division
+Narayanganj,Dhaka,Narayanganj,Dhaka Division,Narayanganj District,PPL,223622,23.61352,90.50298,1185155,admin2+division
+Narsingdi,Dhaka,Narsingdi,Dhaka Division,Narsingdi District,PPL,281080,23.92298,90.71768,1185117,admin2+division
+Rajbari,Dhaka,Rajbāri,Dhaka Division,Rajbari District,PPL,,23.75726,89.64632,7479432,admin2+division
+Shariatpur,Dhaka,Shariatpur,Dhaka Division,Shariatpur District,PPL,,23.21,90.35,7701323,admin2+division
+Tangail,Dhaka,Tangail,Dhaka Division,Tangail District,PPL,180144,24.24984,89.91655,1336144,admin2+division
+Mymensingh,Mymensingh,Mymensingh,Mymensingh Division,Mymensingh District,PPLA,225126,24.75636,90.40646,1185162,admin2+division
+Jamalpur,Mymensingh,Jamalpur,Mymensingh Division,Jamalpur District,PPLA2,167900,24.91965,89.94812,1185106,admin2+division
+Sherpur,Mymensingh,Sherpur,Mymensingh Division,Sherpur District,PPL,107419,25.01881,90.01751,1337248,admin2+division
+Netrokona,Mymensingh,Netrakona,Mymensingh Division,Netrakona District,PPLA2,79016,24.88352,90.72898,1185116,admin2+division
+Chattogram,Chattogram,Chittagong,Chittagong,Chittagong District,PPLA,3920222,22.3384,91.83168,1205733,admin2+division
+Cox's Bazar,Chattogram,Cox’s Bāzār,Chittagong,Cox's Bazar District,PPL,253788,21.43973,92.00955,1336134,admin2+division
+Rangamati,Chattogram,Rangamati,Chittagong,Rangamati District,PPL,106069,22.64317,92.19186,1336139,admin2+division
+Khagrachhari,Chattogram,Khagrachhari,Chittagong,Khagrachhari District,PPL,50364,23.10787,91.97007,1185252,admin2+division
+Bandarban,Chattogram,Bāndarban,Chittagong,Bandarban District,PPL,54450,22.19534,92.21946,1185270,admin2+division
+Feni,Chattogram,Feni,Chittagong,Feni District,PPL,84028,23.0144,91.3966,1185224,admin2+division
+Cumilla,Chattogram,Comilla,Chittagong,Comilla District,PPL,634654,23.46186,91.18503,1185186,admin2+division
+Chandpur,Chattogram,Chāndpur,Chittagong,Chandpur District,PPLA2,212203,23.22714,90.65433,1207337,admin2+division
+Lakshmipur,Chattogram,Lakshmīpur,Chittagong,Lakshmipur District,PPL,61703,22.9443,90.83005,1196292,admin2+division
+Noakhali,Chattogram,Noākhāli,Chittagong,Noakhali District,PPL,,22.81763,91.08945,1185103,admin2+division
+Brahmanbaria,Chattogram,Brāhmanbāria,Chittagong,Brahmanbaria District,PPL,279485,23.97464,91.11228,1336142,admin2+division
+Khulna,Khulna,Khulna,Khulna Division,Khulna District,PPLA,1500689,22.80979,89.56439,1336135,admin2+division
+Bagerhat,Khulna,Bagerhat,Khulna Division,Bagerhat District,PPLA2,266388,22.65657,89.79123,1185281,admin2+division
+Satkhira,Khulna,Sātkhira,Khulna Division,Satkhira District,PPL,128918,22.70817,89.07185,1185111,admin2+division
+Jashore,Khulna,Jessore,Khulna Division,Jessore District,PPL,243987,23.16971,89.21371,1336140,admin2+division
+Jhenaidah,Khulna,Jhenaidah Sardar UZ,Khulna Division,Jhenaidah District,PPL,,23.542,89.183,7701326,admin2+division
+Magura,Khulna,Magura District,Khulna Division,Magura District,PPLA2,,23.48702,89.41592,7649230,admin2+division
+Narail,Khulna,Narail,Khulna Division,Narail District,PPL,55112,23.15509,89.49515,1185293,admin2+division
+Kushtia,Khulna,Kushtia,Khulna Division,Kushtia District,PPL,135724,23.9028,89.11943,1185191,admin2+division
+Chuadanga,Khulna,Chuadanga,Khulna Division,Chuadanga District,PPL,,23.64299,88.85291,7646420,admin2+division
+Meherpur,Khulna,Meherpur,Khulna Division,Meherpur District,PPL,,23.77687,88.63033,8304418,admin2+division
+Rajshahi,Rajshahi,Rajshahi,Rajshahi Division,Rajshahi District,PPLA,763580,24.374,88.60114,1185128,admin2+division
+Chapai Nawabganj,Rajshahi,Nawābganj,Rajshahi Division,Chapai Nababganj District,PPL,201030,24.59025,88.27444,1337240,admin2+division
+Naogaon,Rajshahi,Naogaon,Rajshahi Division,Naogaon District,PPL,192464,24.80418,88.94875,1192366,admin2+division
+Natore,Rajshahi,Natore,Rajshahi Division,Natore District,PPL,369138,24.41112,88.98673,7483813,admin2+division
+Joypurhat,Rajshahi,Joypurhat,Rajshahi Division,Joypurhat District,PPL,,25.09446,89.02286,7887985,admin2+division
+Bogura,Rajshahi,Bogura,Rajshahi Division,Bogra District,PPL,421858,24.85098,89.37108,1337233,admin2+division
+Sirajganj,Rajshahi,Sirajganj,Rajshahi Division,Sirajganj District,PPL,127481,24.45771,89.70802,1185115,admin2+division
+Pabna,Rajshahi,Pābna,Rajshahi Division,Pabna District,PPL,186781,24.00644,89.2372,1336143,admin2+division
+Rangpur,Rangpur,Rangpur City,Rangpur Division,Rangpur District,PPLA,1031388,25.74664,89.25166,1185188,admin2+division
+Lalmonirhat,Rangpur,Lalmonirhat,Rangpur Division,Lalmonirhat District,PPLA2,65127,25.91719,89.44595,1185181,admin2+division
+Kurigram,Rangpur,Kurigram,Rangpur Division,Kurigram District,PPL,,25.81158,89.64284,7646708,admin2+division
+Nilphamari,Rangpur,Nilphamari,Rangpur Division,Nilphamari Zila District,PPLA2,,25.94167,88.84667,7646714,admin2+division
+Dinajpur,Rangpur,Dinajpur,Rangpur Division,Dinajpur District,PPL,206234,25.62745,88.63779,1203891,admin2+division
+Gaibandha,Rangpur,Gaibandha,Rangpur Division,Gaibandha District,PPLA2,,25.3297,89.5435,7921384,admin2+division
+Thakurgaon,Rangpur,Thakurgaon,Rangpur Division,Thakurgaon District,PPL,100442,26.03097,88.46989,1185092,admin2+division
+Panchagarh,Rangpur,Panchagarh,Rangpur Division,Panchagarh District,PPL,48531,26.33338,88.55777,1185141,admin2+division
+Barishal,Barishal,Barishal,Barisal Division,Barisal District,PPLA,202242,22.70497,90.37013,1336137,admin2+division
+Patuakhali,Barishal,Patuakhali,Barisal Division,Patuakhali District,PPL,65000,22.36833,90.3458,7646711,admin2+division
+Bhola,Barishal,Bhola District,Barisal Division,Bhola District,PPL,99079,22.68759,90.64403,1336136,admin2+division
+Pirojpur,Barishal,Pirojpur,Barisal Division,Pirojpur District,PPL,54418,22.57965,89.97521,1185138,admin2+division
+Barguna,Barishal,Barguna,Barisal Division,Barguna District,PPL,,22.15672,90.11758,8304391,admin2+division
+Jhalokati,Barishal,Jhalokathi Pouro Mini Park,Barisal Division,Jhalokati District,PRK,,22.63916,90.20392,12495210,admin2+division
+Sylhet,Sylhet,Sylhet,Sylhet Division,Sylhet District,PPLA,237000,24.89904,91.87198,1185099,admin2+division
+Sunamganj,Sylhet,Sunāmganj,Sylhet Division,Sunamganj District,PPL,74570,25.06889,91.40243,1185105,admin2+division
+Habiganj,Sylhet,Habiganj,Sylhet Division,Habiganj District,PPL,88760,24.38044,91.41299,1185209,admin2+division
+Moulvibazar,Sylhet,Maulavi Bāzār,Sylhet Division,Maulvibazar District,PPL,57441,24.48888,91.77075,1185166,division_only
+Dhaka City,Dhaka,Dhaka,Dhaka Division,Dhaka District,PPLC,10356500,23.7104,90.40744,1185241,admin2+division
