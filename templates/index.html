@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dengue Admissions Forecaster</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+</head>
+<body class="min-h-screen bg-canvas text-ink">
+
+  <header class="border-b border-hairline px-5 py-3 flex items-center justify-between">
+    <div>
+      <h1 class="text-sm font-semibold tracking-tight">Dengue Admissions Forecaster</h1>
+      <p class="text-xs text-dim">District-level, {{ input_window }}d history &rarr; {{ output_horizon }}d forecast</p>
+    </div>
+    <div class="flex items-center gap-2 text-xs font-mono">
+      <span class="badge {{ 'badge-ok' if load_status.state == 'OK' else 'badge-err' }}">{{ load_status.state }}</span>
+      <span class="badge badge-env">{{ env_badge }}</span>
+    </div>
+  </header>
+
+  <main class="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-0">
+
+    <!-- Control rail -->
+    <aside class="border-r border-hairline p-4 flex flex-col gap-4">
+      <div>
+        <label class="field-label" for="district">District</label>
+        <select id="district" class="field-input">
+          {% for d in districts %}
+          <option value="{{ d }}">{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="field-label" for="as-of-date">As-of date</label>
+        <input id="as-of-date" type="date" class="field-input">
+      </div>
+      <button id="run-btn" class="btn-gold">Run Forecast</button>
+
+      <details class="mt-2 border border-hairline">
+        <summary class="cursor-pointer px-2 py-1.5 text-xs font-mono text-dim select-none">model info</summary>
+        <div class="px-2 py-2 text-xs font-mono text-dim border-t border-hairline leading-relaxed">
+          cell / size: <span id="info-arch">-</span><br>
+          window &rarr; horizon: {{ input_window }}d &rarr; {{ output_horizon }}d<br>
+          loss: Huber (log1p counts)<br>
+          scope: admissions only, not infection estimate
+        </div>
+      </details>
+    </aside>
+
+    <!-- Main workspace -->
+    <section class="p-4 flex flex-col gap-4">
+
+      <div id="rise-alert" class="hidden border border-gold px-3 py-2 text-xs font-mono">
+        <span class="text-gold">RISE</span> forecast trends above the trailing 7-day average for this district.
+      </div>
+
+      <div class="border border-hairline p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-mono text-dim">forecast chart</h2>
+          <span class="text-xs font-mono text-dim">observed (sage) / forecast (gold markers)</span>
+        </div>
+        <div id="chart-loading" class="skeleton h-64"></div>
+        <canvas id="forecast-chart" class="hidden" height="100"></canvas>
+      </div>
+
+      <div class="border border-hairline p-3">
+        <h2 class="text-xs font-mono text-dim mb-2">data table</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs font-mono" id="data-table">
+            <thead>
+              <tr class="text-dim border-b border-hairline">
+                <th class="text-left py-1 pr-4">date</th>
+                <th class="text-left py-1 pr-4">type</th>
+                <th class="text-right py-1">admissions</th>
+              </tr>
+            </thead>
+            <tbody id="data-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Telemetry bar -->
+      <div class="border border-hairline px-3 py-2 flex flex-wrap gap-x-6 gap-y-1 text-xs font-mono text-dim">
+        <span>model <span id="tel-version" class="text-ink">-</span></span>
+        <span>env <span id="tel-env" class="text-ink">-</span></span>
+        <span>inference <span id="tel-ms" class="text-ink">-</span> ms</span>
+        <span>window/horizon <span id="tel-wh" class="text-ink">-</span></span>
+        <span>status <span id="tel-status" class="text-ink">-</span></span>
+      </div>
+
+      <!-- Collapsible log console -->
+      <details class="border border-hairline">
+        <summary class="cursor-pointer px-3 py-1.5 text-xs font-mono text-dim select-none">log console</summary>
+        <pre id="log-console" class="px-3 py-2 text-xs font-mono text-dim border-t border-hairline h-32 overflow-y-auto"></pre>
+      </details>
+
+    </section>
+  </main>
+
+  <footer class="border-t border-hairline px-5 py-3 text-xs font-mono text-dim flex flex-wrap gap-x-6 gap-y-1">
+    <span>model v{{ app_version }}</span>
+    <span class="badge badge-env">{{ env_badge }}</span>
+    <span>admissions only; not total-infection estimate; not clinical decision support</span>
+    <span>data: Hossen &amp; Hossain (2026), Zenodo doi:10.5281/zenodo.24107126, CC BY 4.0</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
+</body>
+</html>

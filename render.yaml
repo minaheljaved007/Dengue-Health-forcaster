@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: dengue-admissions-forecaster
+    env: docker
+    plan: free
+    envVars:
+      - key: APP_ENV
+        value: PROD
+      - key: PORT
+        value: 8000
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
