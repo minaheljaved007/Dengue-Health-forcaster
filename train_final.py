@@ -122,8 +122,12 @@ def main():
         mlflow.log_artifact(loss_curve_path)
 
         # --- log the model to MLflow registry + a plain checkpoint for the app ---
-        mlflow.pytorch.log_model(model, artifact_path="model", registered_model_name="dengue_forecaster")
-
+        mlflow.pytorch.log_model(
+    model,
+    name="model",
+    registered_model_name="dengue_forecaster",
+    serialization_format="pickle",
+)
         torch.save({
             "state_dict": model.state_dict(),
             "config": BEST_CONFIG,
