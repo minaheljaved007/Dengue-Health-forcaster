@@ -1,6 +1,6 @@
 // Dashboard logic: overview (map + list) + per-district detail panel.
 
-const state = { overview: [], filter: 'all', sort: 'name', selected: null };
+const state = { overview: [], filter: 'all', sort: 'name', selected: null, detailData: null, language: 'en' };
 
 const listEl = document.getElementById('district-list');
 const mapGrid = document.getElementById('map-grid');
@@ -18,6 +18,39 @@ function log(stage) {
   const ts = new Date().toISOString().split('T')[1].slice(0, 8);
   logConsole.textContent += `[${ts}] ${stage}\n`;
   logConsole.scrollTop = logConsole.scrollHeight;
+}
+
+async function parseApiResponse(response) {
+  const text = await response.text();
+  // Python's JSON encoder can emit these non-standard numeric values; treat them as unavailable.
+  const validJson = text.replace(/(^|[:,\[]\s*)(?:-?Infinity|NaN)(?=\s*[,}\]])/g, '$1null');
+  return JSON.parse(validJson);
+}
+
+function applyLanguage(language) {
+  state.language = language;
+  document.documentElement.lang = language;
+  document.querySelectorAll('[data-en][data-bn]').forEach(element => {
+    element.textContent = element.dataset[language];
+  });
+  document.querySelectorAll('[data-en-placeholder][data-bn-placeholder]').forEach(element => {
+    element.placeholder = element.dataset[`${language}Placeholder`];
+  });
+  document.querySelectorAll('[data-en-aria-label][data-bn-aria-label]').forEach(element => {
+    element.setAttribute('aria-label', element.dataset[`${language}AriaLabel`]);
+  });
+
+  const toggle = document.getElementById('language-toggle');
+  toggle.setAttribute('aria-pressed', language === 'bn');
+  toggle.setAttribute('aria-label', language === 'en' ? 'Switch language to Bangla' : 'Switch language to English');
+  toggle.querySelectorAll('[data-lang-code]').forEach(option =>
+    option.classList.toggle('lang-code-active', option.dataset.langCode === language));
+
+  try { localStorage.setItem('dashboard-language', language); } catch (_) { /* storage is optional */ }
+  if (state.detailData) {
+    renderChart(state.detailData.observed, state.detailData.forecast);
+    renderTable(state.detailData.observed, state.detailData.forecast);
+  }
 }
 
 function setTelemetry(t) {
@@ -43,6 +76,7 @@ function renderCounts(counts) {
   document.getElementById('count-normal').textContent = counts.normal || 0;
   document.getElementById('count-watch').textContent = counts.watch || 0;
   document.getElementById('count-critical').textContent = counts.critical || 0;
+  document.getElementById('count-no-data').textContent = counts.no_data || 0;
 }
 
 function renderList() {
@@ -76,17 +110,37 @@ function renderAll() {
 
 async function loadOverview() {
   log('stage=overview_fetch');
-  const res = await fetch('/api/overview');
-  const data = await res.json();
-  if (data.status !== 'OK') { log(`stage=overview_error detail=${data.detail}`); return; }
-  state.overview = data.districts;
-  renderCounts(data.counts);
-  renderAll();
-  document.getElementById('updated-time').textContent =
-    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  mapLoading.classList.add('hidden');
-  mapGrid.classList.remove('hidden');
-  log(`stage=overview_render districts=${state.overview.length}`);
+  try {
+    const res = await fetch('/api/overview');
+    const data = await parseApiResponse(res);
+    if (!res.ok || data.status !== 'OK') {
+      throw new Error(data.detail || `HTTP ${res.status}`);
+    }
+
+    state.overview = data.districts.map(row => {
+      const hasForecast = Number.isFinite(row.forecast_mean);
+      return { ...row, forecast_mean: hasForecast ? row.forecast_mean : null,
+        tier: hasForecast ? row.tier : 'no_data' };
+    });
+    const counts = state.overview.reduce((result, row) => {
+      result[row.tier] = (result[row.tier] || 0) + 1;
+      return result;
+    }, { normal: 0, watch: 0, critical: 0, no_data: 0 });
+
+    renderCounts(counts);
+    renderAll();
+    document.getElementById('updated-time').textContent =
+      new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('overview-error').classList.add('hidden');
+    document.getElementById('no-data-note').classList.toggle('hidden', counts.no_data === 0);
+    mapLoading.classList.add('hidden');
+    mapGrid.classList.remove('hidden');
+    log(`stage=overview_render districts=${state.overview.length} no_data=${counts.no_data}`);
+  } catch (error) {
+    mapLoading.classList.add('hidden');
+    document.getElementById('overview-error').classList.remove('hidden');
+    log(`stage=overview_error detail=${error.message}`);
+  }
 }
 
 function renderChart(observed, forecast) {
@@ -101,8 +155,8 @@ function renderChart(observed, forecast) {
     data: {
       labels,
       datasets: [
-        { label: 'observed', data: observedSeries, borderColor: '#8fa888', backgroundColor: '#8fa888', pointRadius: 1, tension: 0.1 },
-        { label: 'forecast', data: forecastSeries, borderColor: '#c9a227', backgroundColor: '#c9a227', borderDash: [4, 3],
+        { label: state.language === 'bn' ? 'পর্যবেক্ষিত' : 'Observed', data: observedSeries, borderColor: '#8fa888', backgroundColor: '#8fa888', pointRadius: 1, tension: 0.1 },
+        { label: state.language === 'bn' ? 'পূর্বাভাস' : 'Forecast', data: forecastSeries, borderColor: '#35d5ce', backgroundColor: '#35d5ce', borderDash: [4, 3],
           pointRadius: (ctx) => (ctx.dataIndex >= observed.length - 1 ? 3 : 0), tension: 0.1 },
       ],
     },
@@ -120,21 +174,25 @@ function renderChart(observed, forecast) {
 function renderCells(forecast, trailingMean) {
   const cellsEl = document.getElementById('forecast-cells');
   cellsEl.innerHTML = forecast.map((f, i) => {
-    const up = f.admissions > trailingMean;
-    return `<div class="cell ${up ? 'cell-up' : 'cell-down'}" title="${f.date}: ${f.admissions}">${i + 1}</div>`;
+    const available = Number.isFinite(f.admissions);
+    const up = available && f.admissions > trailingMean;
+    const value = available ? f.admissions : (state.language === 'bn' ? 'তথ্য নেই' : 'unavailable');
+    return `<div class="cell ${available ? (up ? 'cell-up' : 'cell-down') : 'cell-unavailable'}" title="${f.date}: ${value}">${available ? i + 1 : '–'}</div>`;
   }).join('');
 }
 
 function renderTable(observed, forecast) {
   const body = document.getElementById('data-table-body');
+  const observedLabel = state.language === 'bn' ? 'পর্যবেক্ষিত' : 'observed';
+  const forecastLabel = state.language === 'bn' ? 'পূর্বাভাস' : 'forecast';
   body.innerHTML = '';
   for (const row of observed) {
     body.insertAdjacentHTML('beforeend',
-      `<tr class="row-observed border-b border-hairline"><td class="py-1 pr-4">${row.date}</td><td class="py-1 pr-4">obs</td><td class="py-1 text-right">${row.admissions}</td></tr>`);
+      `<tr class="row-observed border-b border-hairline"><td class="py-1 pr-4">${row.date}</td><td class="py-1 pr-4">${observedLabel}</td><td class="py-1 text-right">${Number.isFinite(row.admissions) ? row.admissions : '–'}</td></tr>`);
   }
   for (const row of forecast) {
     body.insertAdjacentHTML('beforeend',
-      `<tr class="row-forecast border-b border-hairline"><td class="py-1 pr-4">${row.date}</td><td class="py-1 pr-4">fcst</td><td class="py-1 text-right">${row.admissions}</td></tr>`);
+      `<tr class="row-forecast border-b border-hairline"><td class="py-1 pr-4">${row.date}</td><td class="py-1 pr-4">${forecastLabel}</td><td class="py-1 text-right">${Number.isFinite(row.admissions) ? row.admissions : '–'}</td></tr>`);
   }
 }
 
@@ -147,16 +205,18 @@ async function selectDistrict(district) {
   log(`stage=detail_fetch district=${district}`);
 
   const res = await fetch(`/api/forecast?district=${encodeURIComponent(district)}`);
-  const data = await res.json();
-  if (data.status !== 'OK') { log(`stage=detail_error detail=${data.detail}`); return; }
+  const data = await parseApiResponse(res);
+  if (!res.ok || data.status !== 'OK') { log(`stage=detail_error detail=${data.detail}`); return; }
 
+  state.detailData = data;
   setTelemetry(data.telemetry);
   renderChart(data.observed, data.forecast);
   renderCells(data.forecast, data.trailing_mean);
   renderTable(data.observed, data.forecast);
+  const forecastAvailable = data.forecast.every(row => Number.isFinite(row.admissions));
   document.getElementById('detail-ratio').textContent =
-    `${data.forecast_mean} / ${data.trailing_mean}`;
-  riseAlert.classList.toggle('hidden', !data.rise_flag);
+    `${forecastAvailable ? data.forecast_mean : '–'} / ${data.trailing_mean}`;
+  riseAlert.classList.toggle('hidden', !forecastAvailable || !data.rise_flag);
 
   const savedNotes = localStorage.getItem(`notes:${district}`) || '';
   document.getElementById('notes').value = savedNotes;
@@ -194,6 +254,15 @@ document.querySelectorAll('.sort-btn').forEach(btn => {
 });
 
 searchEl.addEventListener('input', renderAll);
+
+document.getElementById('language-toggle').addEventListener('click', () => {
+  applyLanguage(state.language === 'en' ? 'bn' : 'en');
+});
+let preferredLanguage = 'en';
+try {
+  preferredLanguage = localStorage.getItem('dashboard-language') === 'bn' ? 'bn' : 'en';
+} catch (_) { /* storage is optional */ }
+applyLanguage(preferredLanguage);
 
 log('stage=init');
 loadOverview();

@@ -72,13 +72,36 @@ def run_forecast(district: str, as_of: str | None):
     if as_of:
         sub = sub[sub["date"] <= pd.Timestamp(as_of)]
 
+    complete_rows = sub.dropna(subset=FEATURE_COLS)
+    if complete_rows.empty:
+        return None, {
+            "status": "WARN",
+            "detail": "no date has complete model input features for this district.",
+        }
+
+    last_complete_date = complete_rows["date"].max()
+    sub = sub[sub["date"] <= last_complete_date]
     if len(sub) < INPUT_WINDOW:
         return None, {
             "status": "WARN",
-            "detail": f"only {len(sub)} days of history available before this date; need {INPUT_WINDOW}.",
+            "detail": (
+                f"only {len(sub)} days of history are available through "
+                f"{last_complete_date:%Y-%m-%d}; need {INPUT_WINDOW}."
+            ),
         }
 
     window = sub.tail(INPUT_WINDOW)
+    rows_with_gaps = window[FEATURE_COLS].isna().any(axis=1)
+    if rows_with_gaps.any():
+        gap_dates = ", ".join(window.loc[rows_with_gaps, "date"].dt.strftime("%Y-%m-%d"))
+        return None, {
+            "status": "WARN",
+            "detail": (
+                f"missing model input features within the {INPUT_WINDOW}-day window "
+                f"ending {last_complete_date:%Y-%m-%d} on: {gap_dates}."
+            ),
+        }
+
     x = window[FEATURE_COLS].values.astype(np.float32)[None, ...]
     x_scaled = (x - SCALER_MEAN) / SCALER_STD
 

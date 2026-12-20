@@ -1,15 +1,15 @@
 /* Dengue Admissions Forecaster — UI design system (PRD Sec. 5)
-   Palette P-03 "Obsidian Green / Sage / Gold" at 60-30-10.
+   Palette P-03 "Obsidian Green / Sage / Gold" with a bright cyan data accent.
    Swiss technical grid: 1px hairlines, 0-2px radius, no shadows,
-   tabular-mono numerals. Gold reserved solely for: Run Forecast button,
-   the rise alert, and the active control. */
+   tabular-mono numerals. Gold is reserved for primary action and active state. */
 
 :root {
   --canvas: #0d1512;      /* obsidian green — 60% */
   --panel:  #121f1a;
   --sage:   #8fa888;      /* 30% — forecast line / secondary accents */
   --sage-dim: #5d7259;
-  --gold:   #c9a227;      /* 10%, reserved: CTA / rise alert / active control */
+  --gold:   #c9a227;      /* primary action / active-state indicator */
+  --accent: #35d5ce;      /* bright cyan for data hierarchy */
   --ink:    #e8ece9;
   --dim:    #8a978f;
   --hairline: #27362f;
@@ -37,6 +37,7 @@ body {
 .text-ink { color: var(--ink); }
 .text-dim { color: var(--dim); }
 .text-gold { color: var(--gold); }
+.text-err { color: var(--err); }
 .border-hairline { border-color: var(--hairline); }
 .border-gold { border-color: var(--gold); }
 
@@ -107,13 +108,27 @@ select, input, button, .border, details, table, .badge { border-radius: 2px; box
 
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: 0.3rem 0.5rem; }
-tr.row-forecast td { color: var(--gold); }
+tr.row-forecast td { color: var(--accent); }
 tr.row-observed td { color: var(--sage); }
 
-/* --- Risk-map dashboard additions (same tokens, no new colors except
-       a cyan reserved only for the "watch" tier, matching the reference
-       image's cyan/green/red load scheme) --- */
-:root { --cyan: #6aa9c9; }
+/* --- Risk map and chart data hierarchy --- */
+:root { --cyan: var(--accent); }
+
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--hairline);
+  background: var(--panel);
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.language-toggle:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+.lang-code-active { color: var(--gold); font-weight: 600; }
+.lang-divider { color: var(--dim); }
 
 .tab {
   font-family: var(--font-mono);
@@ -140,6 +155,7 @@ tr.row-observed td { color: var(--sage); }
 .chip-normal b { color: var(--sage); }
 .chip-watch b { color: var(--cyan); }
 .chip-critical b { color: var(--err); }
+.chip-no-data b { color: var(--dim); }
 
 .list-row {
   display: flex;
@@ -171,6 +187,7 @@ tr.row-observed td { color: var(--sage); }
 .dot-critical.map-dot { background: var(--err); }
 .dot-nodata.map-dot { background: var(--dim); opacity: 0.4; }
 .map-dot-active { outline: 2px solid var(--gold); outline-offset: 2px; }
+.data-note { color: var(--accent); border-left: 2px solid var(--accent); background: var(--panel); }
 
 .cell {
   width: 1.8rem;
@@ -182,5 +199,6 @@ tr.row-observed td { color: var(--sage); }
   font-size: 0.7rem;
   border: 1px solid var(--hairline);
 }
-.cell-up { color: var(--gold); border-color: var(--gold); }
+.cell-up { color: var(--accent); border-color: var(--accent); }
 .cell-down { color: var(--sage); }
+.cell-unavailable { color: var(--dim); border-color: var(--hairline); }
