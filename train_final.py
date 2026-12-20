@@ -92,6 +92,21 @@ def main():
 
         model_mae, model_rmse = mae(y_te, pred_counts), rmse(y_te, pred_counts)
         base_mae, base_rmse = mae(y_te, baseline_counts), rmse(y_te, baseline_counts)
+        best_epoch = int(np.argmin(history["val_loss"]))
+
+        metrics = {
+            "test_mae": float(model_mae),
+            "test_rmse": float(model_rmse),
+            "baseline_mae": float(base_mae),
+            "baseline_rmse": float(base_rmse),
+            "best_config": BEST_CONFIG,
+            "input_window": INPUT_WINDOW,
+            "output_horizon": OUTPUT_HORIZON,
+            "best_epoch": best_epoch,
+        }
+        os.makedirs(MODELS_DIR, exist_ok=True)
+        with open(os.path.join(MODELS_DIR, "metrics.json"), "w", encoding="utf-8") as f:
+            json.dump(metrics, f, indent=2)
 
         mlflow.log_metrics({
             "test_mae": model_mae, "test_rmse": model_rmse,
@@ -110,7 +125,6 @@ def main():
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(history["train_loss"], label="train loss")
         ax.plot(history["val_loss"], label="val loss")
-        best_epoch = int(np.argmin(history["val_loss"]))
         ax.axvline(best_epoch, color="gray", linestyle="--", label=f"best epoch ({best_epoch})")
         ax.set_xlabel("epoch"); ax.set_ylabel("Huber loss (log1p counts)")
         ax.set_title("Training vs. validation loss")

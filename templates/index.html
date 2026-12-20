@@ -78,6 +78,48 @@
         <summary class="cursor-pointer px-3 py-1.5 text-xs font-mono text-dim select-none"><span data-en="Log console" data-bn="লগ কনসোল">Log console</span></summary>
         <pre id="log-console" class="px-3 py-2 text-xs font-mono text-dim border-t border-hairline h-28 overflow-y-auto"></pre>
       </details>
+
+      <details id="model-info-panel" class="border border-hairline">
+        <summary class="cursor-pointer px-3 py-1.5 text-xs font-mono text-dim select-none"><span data-en="About the model" data-bn="মডেল পরিচিতি">About the model</span></summary>
+        <div class="model-info-content border-t border-hairline p-3 flex flex-col gap-3">
+          <p id="model-info-status" class="data-note hidden text-xs py-2 px-3"></p>
+
+          <section>
+            <h3 class="model-info-heading" data-en="Architecture and forecast window" data-bn="মডেল কাঠামো ও পূর্বাভাসের সময়">Architecture and forecast window</h3>
+            <dl class="model-info-grid">
+              <div><dt data-en="Cell type" data-bn="সেল টাইপ">Cell type</dt><dd id="model-cell-type">—</dd></div>
+              <div><dt data-en="Hidden size" data-bn="হিডেন সাইজ">Hidden size</dt><dd id="model-hidden-size">—</dd></div>
+              <div><dt data-en="Layers" data-bn="লেয়ার">Layers</dt><dd id="model-layers">—</dd></div>
+              <div><dt data-en="Dropout" data-bn="ড্রপআউট">Dropout</dt><dd id="model-dropout">—</dd></div>
+              <div><dt data-en="Input window" data-bn="ইনপুট সময়সীমা">Input window</dt><dd><span id="model-input-window">—</span> <span data-en="days" data-bn="দিন">days</span></dd></div>
+              <div><dt data-en="Output horizon" data-bn="পূর্বাভাস সময়সীমা">Output horizon</dt><dd><span id="model-output-horizon">—</span> <span data-en="days" data-bn="দিন">days</span></dd></div>
+              <div id="model-best-epoch-row" class="hidden"><dt data-en="Best epoch index" data-bn="সেরা ইপক সূচক">Best epoch index</dt><dd id="model-best-epoch"></dd></div>
+            </dl>
+          </section>
+
+          <section id="model-metrics" class="hidden">
+            <h3 class="model-info-heading" data-en="Held-out test metrics vs. repeat-last-day baseline" data-bn="পরীক্ষা-সেটের ফল বনাম আগের দিনের পুনরাবৃত্তি">Held-out test metrics vs. repeat-last-day baseline</h3>
+            <dl class="model-info-grid">
+              <div><dt data-en="Test MAE" data-bn="পরীক্ষা MAE">Test MAE</dt><dd id="model-test-mae"></dd></div>
+              <div><dt data-en="Test RMSE" data-bn="পরীক্ষা RMSE">Test RMSE</dt><dd id="model-test-rmse"></dd></div>
+              <div><dt data-en="Baseline MAE" data-bn="বেসলাইন MAE">Baseline MAE</dt><dd id="model-baseline-mae"></dd></div>
+              <div><dt data-en="Baseline RMSE" data-bn="বেসলাইন RMSE">Baseline RMSE</dt><dd id="model-baseline-rmse"></dd></div>
+            </dl>
+          </section>
+
+          <figure class="loss-curve-figure">
+            <img id="loss-curve-image" src="{{ url_for('api_loss_curve') }}" alt="Training and validation loss curve" class="loss-curve-image">
+            <p id="loss-curve-fallback" class="hidden text-xs text-dim" data-en="The training loss curve image is unavailable." data-bn="প্রশিক্ষণের লস কার্ভের ছবিটি পাওয়া যাচ্ছে না।">The training loss curve image is unavailable.</p>
+            <figcaption id="loss-curve-caption" class="text-xs text-dim" data-en="Training vs. validation loss — dashed line marks the early-stopping checkpoint actually deployed." data-bn="প্রশিক্ষণ বনাম যাচাইকরণ লস — ড্যাশ করা রেখাটি ব্যবহৃত মডেলের আর্লি-স্টপিং চেকপয়েন্ট চিহ্নিত করে।">Training vs. validation loss — dashed line marks the early-stopping checkpoint actually deployed.</figcaption>
+          </figure>
+
+          <section>
+            <h3 class="model-info-heading" data-en="Dataset" data-bn="ডেটাসেট">Dataset</h3>
+            <p class="text-xs text-dim" data-en="Daily District-Level Dengue Hospitalisations, Deaths and ERA5 Weather in Bangladesh, 2022–2026 — Saha &amp; Sahajee Prachi, Mendeley Data, DOI 10.17632/xmkrm5mpjt.1, CC BY 4.0. District-level daily admissions with ERA5 weather via Open-Meteo." data-bn="বাংলাদেশের জেলা-ভিত্তিক ডেঙ্গু হাসপাতালে ভর্তি, মৃত্যু ও ERA5 আবহাওয়ার দৈনিক তথ্য, ২০২২–২০২৬ — Saha ও Sahajee Prachi, Mendeley Data, DOI 10.17632/xmkrm5mpjt.1, CC BY 4.0। Open-Meteo-এর মাধ্যমে ERA5 আবহাওয়ার সঙ্গে জেলা-ভিত্তিক দৈনিক ভর্তি।">Daily District-Level Dengue Hospitalisations, Deaths and ERA5 Weather in Bangladesh, 2022–2026 — Saha &amp; Sahajee Prachi, Mendeley Data, DOI 10.17632/xmkrm5mpjt.1, CC BY 4.0. District-level daily admissions with ERA5 weather via Open-Meteo.</p>
+            <p class="data-note mt-2 text-xs py-2 px-3" data-en="This is a static snapshot: forecasts use the dataset’s most recent clean date, not real-time data." data-bn="এটি একটি স্থির ডেটাসেট স্ন্যাপশট: পূর্বাভাস ডেটাসেটের সর্বশেষ সম্পূর্ণ তারিখের ওপর ভিত্তি করে, রিয়েল-টাইম নয়।">This is a static snapshot: forecasts use the dataset’s most recent clean date, not real-time data.</p>
+          </section>
+        </div>
+      </details>
     </section>
 
     <aside id="detail-panel" class="border-l border-hairline p-4 flex flex-col gap-3 hidden">

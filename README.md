@@ -4,8 +4,8 @@
 of admissions + weather history. PyTorch LSTM/GRU, tuned with Optuna, tracked
 in MLflow, served through a Flask + Tailwind web app (no Streamlit).
 
-Not total-infection estimation. Not clinical decision support. No forecasts
-beyond 7 days or outside the dataset's 11 districts.
+Not total-infection estimation. Not clinical decision support. Forecasts cover
+7 days for the dataset's 65 regions (64 districts plus Dhaka City).
 
 ## 1. Setup
 
@@ -14,8 +14,10 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 ```
 
-Download the dataset (Hossen & Hossain, 2019-2026, Zenodo
-doi:10.5281/zenodo.24107126, CC BY 4.0) and unzip its CSV(s) into `data/raw/`.
+Download *Daily District-Level Dengue Hospitalisations, Deaths and ERA5 Weather
+in Bangladesh, 2022–2026* (Saha & Sahajee Prachi, Mendeley Data,
+doi:10.17632/xmkrm5mpjt.1, CC BY 4.0) and place
+`dengue_weather_district_daily.csv` in `data/raw/`.
 
 ## 2. Pipeline (run in order)
 
@@ -40,13 +42,53 @@ python app.py        # http://127.0.0.1:5000
 
 ## 4. Deploy (optional — not needed to run or grade locally)
 
-Push to GitHub and connect the repo on Render. `render.yaml` tells Render to
-run it as a native Python service (`pip install -r requirements.txt`, then
-`gunicorn wsgi:app`) — free tier, no card, sleeps after ~15 min idle.
+### Render
 
-Fallback: PythonAnywhere. Upload the repo, create a Beginner (free) web app,
-point its WSGI config file at the `app` object in `wsgi.py`, `pip install`
-the same `requirements.txt` in its Bash console.
+`render.yaml` configures a native Python service (`pip install -r requirements.txt`,
+then `gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 60 wsgi:app`).
+
+### PythonAnywhere (manual WSGI configuration)
+
+PythonAnywhere's current help lists Python 3.13 for the `innit` system image;
+check your account's System Image and select the same Python version for the web app
+and virtualenv. The local development environment currently uses Python 3.14, so
+use Python 3.13 on PythonAnywhere rather than copying the local virtualenv.
+
+1. Upload or clone the project and keep the runtime assets in place:
+   `data/processed/daily.csv`, `models/model.pt`, `models/feature_cols.json`,
+   `models/scaler_mean.npy`, and `models/scaler_std.npy`. `models/loss_curve.png`
+   and `models/metrics.json` power the About panel; forecasts do not require the
+   metrics file.
+2. In a PythonAnywhere Bash console, create a Python 3.13 virtualenv and install
+   only the inference dependencies:
+
+   ```bash
+   mkvirtualenv --python=/usr/bin/python3.13 dengue-forecaster
+   workon dengue-forecaster
+   pip install -r requirements-pythonanywhere.txt
+   ```
+
+3. Create a **Manual configuration** web app using Python 3.13. Set its Virtualenv
+   field to `/home/<username>/.virtualenvs/dengue-forecaster`.
+4. In the WSGI configuration file linked from the Web tab, set the project path
+   before importing the WSGI callable:
+
+   ```python
+   import sys
+   project_home = "/home/<username>/dengue-forecaster"
+   if project_home not in sys.path:
+       sys.path.insert(0, project_home)
+   from wsgi import application
+   ```
+
+5. Reload the web app. Flask serves its own `static/` assets; no separate static
+   mapping is required. Do not call `app.run()` from the WSGI configuration.
+
+`requirements-pythonanywhere.txt` selects CPU-only PyTorch because this app performs
+CPU inference. If the account cannot reach the PyTorch CPU wheel index or does not
+have enough disk/memory for PyTorch, installation/runtime compatibility must be
+verified on that account before deployment. No deployment or account changes have
+been made from this workspace.
 
 ## Repository layout
 
@@ -57,13 +99,16 @@ the same `requirements.txt` in its Bash console.
 | `common.py` | Constants, windowing/split, Dataset, model, training loop, baseline, metrics (FR-3–7) |
 | `tune.py` | Optuna search, every trial logged to MLflow (FR-8/9) |
 | `train_final.py` | Retrains best config, logs test metrics + model (FR-10/11) |
+| `write_metrics.py` | Records prior run metrics from the saved checkpoint without retraining |
 | `load_from_mlflow.py` | Viva reload-and-predict script |
-| `app.py` | Flask routes serving forecasts |
-| `templates/index.html`, `static/` | UI per the PRD's design system |
-| `render.yaml`, `wsgi.py` | Deployment (optional, Render's native Python runtime, no container) |
+| `app.py` | Flask API and inference routes |
+| `templates/index.html`, `static/` | Dashboard UI and assets |
+| `requirements-pythonanywhere.txt` | CPU-only runtime dependencies for PythonAnywhere |
+| `render.yaml`, `wsgi.py` | Deployment configuration and WSGI entry point |
 
 ## Licence / data
 
-Dataset: Hossen, M. R., & Hossain, M. M. (2026). *Bangladesh Daily Dengue
-Surveillance and Meteorological Dataset (2019–2026)*. Zenodo.
-doi:10.5281/zenodo.24107126 (CC BY 4.0). Weather: NASA POWER Daily API.
+Dataset: Saha, Durjoy, & Sahajee Prachi, Protiti (2026). *Daily District-Level
+Dengue Hospitalisations, Deaths and ERA5 Weather in Bangladesh, 2022–2026*.
+Mendeley Data, doi:10.17632/xmkrm5mpjt.1 (CC BY 4.0). ERA5 weather is accessed
+via Open-Meteo. The project includes 64 districts plus Dhaka City (65 regions).

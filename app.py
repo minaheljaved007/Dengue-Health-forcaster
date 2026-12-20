@@ -11,6 +11,7 @@ Routes:
     GET  /api/districts     -> list of districts
     GET  /api/overview       -> per-district summary + risk tier, for the map/list
     GET  /api/forecast      -> one district's {observed, forecast, rise_flag, telemetry}
+    GET  /api/loss-curve   -> the saved training/validation loss-curve PNG
 """
 import json
 import os
@@ -19,13 +20,15 @@ import time
 import numpy as np
 import pandas as pd
 import torch
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 
 from common import SeqForecaster, engineer_features, INPUT_WINDOW, OUTPUT_HORIZON
 
 APP_VERSION = "1.0.0"
 ENV_BADGE = os.environ.get("APP_ENV", "STAGING").upper()  # set APP_ENV=PROD on the deploy platform
-MODELS_DIR = "models"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODELS_DIR = os.path.join(BASE_DIR, "models")
+DATA_DIR = os.path.join(BASE_DIR, "data")
 RISE_THRESHOLD = 1.10   # >10% above trailing 7-day mean -> "critical" tier
 WATCH_THRESHOLD = 1.0   # at/above trailing mean but under RISE_THRESHOLD -> "watch" tier
 
@@ -51,7 +54,7 @@ try:
     SCALER_MEAN = np.load(os.path.join(MODELS_DIR, "scaler_mean.npy"))
     SCALER_STD = np.load(os.path.join(MODELS_DIR, "scaler_std.npy"))
 
-    DAILY = pd.read_csv(os.path.join("data", "processed", "daily.csv"), parse_dates=["date"])
+    DAILY = pd.read_csv(os.path.join(DATA_DIR, "processed", "daily.csv"), parse_dates=["date"])
     DAILY, _ = engineer_features(DAILY)
     DISTRICTS = sorted(DAILY["district"].unique().tolist())
 except Exception as e:  # noqa: BLE001 — surface any load failure in the UI's status bar
@@ -212,6 +215,39 @@ def api_overview():
         })
 
     return jsonify({"status": "OK", "districts": rows, "counts": counts})
+
+
+@app.route("/api/model-info")
+def api_model_info():
+    metrics_path = os.path.join(MODELS_DIR, "metrics.json")
+    try:
+        with open(metrics_path, encoding="utf-8") as f:
+            metrics = json.load(f)
+    except FileNotFoundError:
+        return jsonify({
+            "status": "WARN",
+            "detail": "training metrics are not recorded yet; run write_metrics.py to add the saved terminal metrics.",
+            "best_config": globals().get("CONFIG", {}),
+            "input_window": INPUT_WINDOW,
+            "output_horizon": OUTPUT_HORIZON,
+        })
+    except (OSError, json.JSONDecodeError) as e:
+        return jsonify({"status": "ERR", "detail": f"could not read model metrics: {e}"}), 500
+
+    if not isinstance(metrics, dict):
+        return jsonify({"status": "ERR", "detail": "model metrics file must contain a JSON object."}), 500
+    return jsonify({**metrics, "status": "OK"})
+
+
+@app.route("/api/loss-curve")
+def api_loss_curve():
+    loss_curve_path = os.path.join(MODELS_DIR, "loss_curve.png")
+    if not os.path.isfile(loss_curve_path):
+        return jsonify({
+            "status": "ERR",
+            "detail": "loss curve image not found at models/loss_curve.png.",
+        }), 404
+    return send_from_directory(MODELS_DIR, "loss_curve.png", mimetype="image/png")
 
 
 if __name__ == "__main__":

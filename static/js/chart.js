@@ -143,6 +143,58 @@ async function loadOverview() {
   }
 }
 
+function setModelInfoStatus(english, bangla) {
+  const status = document.getElementById('model-info-status');
+  status.dataset.en = english;
+  status.dataset.bn = bangla;
+  status.textContent = state.language === 'bn' ? bangla : english;
+  status.classList.remove('hidden');
+}
+
+async function loadModelInfo() {
+  try {
+    const response = await fetch('/api/model-info');
+    const info = await parseApiResponse(response);
+    if (!response.ok && info.status !== 'WARN') {
+      throw new Error(info.detail || `HTTP ${response.status}`);
+    }
+
+    const config = info.best_config || {};
+    document.getElementById('model-cell-type').textContent = config.cell_type || '—';
+    document.getElementById('model-hidden-size').textContent = config.hidden_size ?? '—';
+    document.getElementById('model-layers').textContent = config.num_layers ?? '—';
+    document.getElementById('model-dropout').textContent = config.dropout ?? '—';
+    document.getElementById('model-input-window').textContent = info.input_window ?? '—';
+    document.getElementById('model-output-horizon').textContent = info.output_horizon ?? '—';
+
+    const metricKeys = ['test_mae', 'test_rmse', 'baseline_mae', 'baseline_rmse'];
+    const hasMetrics = info.status === 'OK' && metricKeys.every(key => Number.isFinite(info[key]));
+    if (hasMetrics) {
+      document.getElementById('model-test-mae').textContent = String(info.test_mae);
+      document.getElementById('model-test-rmse').textContent = String(info.test_rmse);
+      document.getElementById('model-baseline-mae').textContent = String(info.baseline_mae);
+      document.getElementById('model-baseline-rmse').textContent = String(info.baseline_rmse);
+      document.getElementById('model-metrics').classList.remove('hidden');
+      document.getElementById('model-info-status').classList.add('hidden');
+    } else {
+      setModelInfoStatus(
+        'Test metrics are not yet in metrics.json. Run python write_metrics.py to enter the prior training output; this does not retrain the model.',
+        'metrics.json-এ পরীক্ষার ফল এখনো নেই। আগের প্রশিক্ষণের ফল লিখতে python write_metrics.py চালান; এতে মডেল পুনরায় প্রশিক্ষিত হবে না।'
+      );
+    }
+
+    if (Number.isFinite(info.best_epoch)) {
+      document.getElementById('model-best-epoch').textContent = info.best_epoch;
+      document.getElementById('model-best-epoch-row').classList.remove('hidden');
+    }
+  } catch (error) {
+    setModelInfoStatus(
+      'Model information could not be loaded.',
+      'মডেলের তথ্য লোড করা যায়নি।'
+    );
+  }
+}
+
 function renderChart(observed, forecast) {
   const labels = [...observed.map(o => o.date), ...forecast.map(f => f.date)];
   const observedSeries = [...observed.map(o => o.admissions), ...Array(forecast.length).fill(null)];
@@ -255,6 +307,16 @@ document.querySelectorAll('.sort-btn').forEach(btn => {
 
 searchEl.addEventListener('input', renderAll);
 
+function showLossCurveFallback() {
+  const image = document.getElementById('loss-curve-image');
+  image.classList.add('hidden');
+  document.getElementById('loss-curve-caption').classList.add('hidden');
+  document.getElementById('loss-curve-fallback').classList.remove('hidden');
+}
+const lossCurveImage = document.getElementById('loss-curve-image');
+lossCurveImage.addEventListener('error', showLossCurveFallback);
+if (lossCurveImage.complete && lossCurveImage.naturalWidth === 0) showLossCurveFallback();
+
 document.getElementById('language-toggle').addEventListener('click', () => {
   applyLanguage(state.language === 'en' ? 'bn' : 'en');
 });
@@ -266,4 +328,5 @@ applyLanguage(preferredLanguage);
 
 log('stage=init');
 loadOverview();
+loadModelInfo();
 setInterval(loadOverview, 60000); // refresh the map/list every minute, like the reference dashboard's clock
