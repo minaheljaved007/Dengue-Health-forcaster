@@ -47,8 +47,10 @@ PATIENCE = 15
 def main():
     torch.manual_seed(42)
     np.random.seed(42)
-    device = torch.device("cpu")
-
+    device = torch.device(
+    "cuda" if torch.cuda.is_available() else "cpu"
+)
+    print("Training device:", device)
     daily = pd.read_csv("data/processed/daily.csv", parse_dates=["date"])
     daily, feature_cols = engineer_features(daily)
     X, y, meta = make_windows(daily, feature_cols)
