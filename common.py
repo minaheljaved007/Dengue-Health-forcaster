@@ -20,10 +20,14 @@ from torch.utils.data import Dataset
 #    documented field names; adjust if your downloaded copy differs.
 # --------------------------------------------------------------------------
 DATE_COL = "date"
-DISTRICT_COL = "district"
-ADMISSIONS_COL = "admissions"
-WEATHER_COLS = ["t2m", "rh2m", "prectotcorr", "ws2m"]   # NASA POWER vars present in the dataset
-EXCLUDE_COLS = []  # fill in with any pre-built lag/rolling column names found by inspect_data.py
+DISTRICT_COL = "region"
+ADMISSIONS_COL = "new_total_24h"
+WEATHER_COLS = [
+    "temperature_2m_max", "temperature_2m_min", "temperature_2m_mean",
+    "relative_humidity_2m_mean", "precipitation_sum", "precipitation_hours",
+    "wind_speed_10m_max",
+]
+EXCLUDE_COLS = []
 
 INPUT_WINDOW = 21
 OUTPUT_HORIZON = 7
