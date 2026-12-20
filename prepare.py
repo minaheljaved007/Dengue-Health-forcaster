@@ -35,13 +35,6 @@ def load_raw() -> pd.DataFrame:
         print(f"Dropping pre-built lag/rolling columns: {drop_cols}")
         df = df.drop(columns=drop_cols)
 
-    if "region_type" in df.columns:
-        before = len(df)
-        df = df[df["region_type"] == "district"]
-        dropped = before - len(df)
-        if dropped:
-            print(f"Filtered to region_type == 'district': dropped {dropped} non-district rows")
-
     df[DATE_COL] = pd.to_datetime(df[DATE_COL])
 
     if (df[ADMISSIONS_COL] < 0).any():
