@@ -33,12 +33,12 @@ MODELS_DIR = "models"
 
 # <<< PASTE tune.py's study.best_params here >>>
 BEST_CONFIG = {
-    "cell_type": "lstm",
-    "hidden_size": 64,
-    "num_layers": 1,
-    "dropout": 0.2,
-    "lr": 1e-3,
-    "batch_size": 32,
+    "cell_type": "gru",
+    "hidden_size": 32,
+    "num_layers": 2,
+    "dropout": 0.22007624686980065,
+    "lr": 0.00017541893487450815,
+    "batch_size": 64,
 }
 MAX_EPOCHS = 150
 PATIENCE = 15
