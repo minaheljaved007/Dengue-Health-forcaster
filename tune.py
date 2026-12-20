@@ -79,7 +79,9 @@ def main():
     torch.manual_seed(42)
     np.random.seed(42)
 
-    device = torch.device("cpu")  # app/tuning both CPU-only per PRD Sec. 5
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print(f"Training device: {device}")
+     # app/tuning both CPU and GPU
 
     mlflow.set_experiment(EXPERIMENT_NAME)
     (X_tr, y_tr), (X_val, y_val), (X_te, y_te), feature_cols, _ = load_split_scaled()
