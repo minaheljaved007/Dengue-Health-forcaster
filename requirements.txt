@@ -1,8 +1,6 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 torch
-optuna
-mlflow
-pandas
-numpy
-matplotlib
 flask
 gunicorn
+numpy
+pandas
